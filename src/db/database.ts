@@ -1,0 +1,49 @@
+import * as SQLite from 'expo-sqlite';
+
+export const db = SQLite.openDatabaseSync('documentos.db');
+
+const VERSION_ACTUAL = 1;
+
+export function iniciarBD() {
+  db.execSync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+  const fila = db.getFirstSync<{ user_version: number }>('PRAGMA user_version');
+  const version = fila?.user_version ?? 0;
+
+  if (version < 1) {
+    db.execSync(`
+      CREATE TABLE personas (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        nombre TEXT NOT NULL,
+        parentesco TEXT NOT NULL,
+        fecha_nacimiento TEXT,
+        creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE TABLE documentos (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        persona_id INTEGER NOT NULL REFERENCES personas(id) ON DELETE CASCADE,
+        tipo TEXT NOT NULL,
+        numero TEXT,
+        fecha_emision TEXT,
+        fecha_vencimiento TEXT,
+        nota TEXT,
+        creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE TABLE archivos (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        documento_id INTEGER NOT NULL REFERENCES documentos(id) ON DELETE CASCADE,
+        ruta TEXT NOT NULL,
+        tipo_archivo TEXT NOT NULL,
+        creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE TABLE recordatorios (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        documento_id INTEGER NOT NULL REFERENCES documentos(id) ON DELETE CASCADE,
+        dias_anticipacion INTEGER NOT NULL,
+        notificacion_id TEXT NOT NULL
+      );
+      CREATE INDEX idx_documentos_persona ON documentos(persona_id);
+      CREATE INDEX idx_documentos_vence ON documentos(fecha_vencimiento);
+    `);
+  }
+  db.execSync(`PRAGMA user_version = ${VERSION_ACTUAL}`);
+}
