@@ -9,22 +9,14 @@ export type PersonaConConteo = Persona & { total_documentos: number };
 export type Documento = {
   id: number;
   persona_id: number;
-  tipo: string;
-  numero: string | null;
+  categoria: string;
+  titulo: string | null;
+  datos: string | null; // JSON con los campos propios de la categoría
   fecha_emision: string | null;
   fecha_vencimiento: string | null;
   nota: string | null;
+  favorito: number;
 };
 export type DocumentoConPersona = Documento & { persona_nombre: string };
 
-export const TIPOS_DOCUMENTO = [
-  'Cédula',
-  'Pasaporte',
-  'Partida de nacimiento',
-  'Certificado de vacunación',
-  'Título o certificado de estudios',
-  'Licencia de conducir',
-  'Carnet de seguro o salud',
-  'Otro',
-];
 export const PARENTESCOS = ['Yo', 'Pareja', 'Hijo/a', 'Madre', 'Padre', 'Otro familiar', 'Otro'];

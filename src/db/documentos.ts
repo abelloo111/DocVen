@@ -4,8 +4,9 @@ import { cancelarRecordatorios } from '../services/recordatorios';
 
 type NuevoDocumento = {
   persona_id: number;
-  tipo: string;
-  numero: string | null;
+  categoria: string;
+  titulo: string | null;
+  datos: string | null;
   fecha_emision: string | null;
   fecha_vencimiento: string | null;
   nota: string | null;
@@ -13,9 +14,9 @@ type NuevoDocumento = {
 
 export function crearDocumento(d: NuevoDocumento): number {
   const r = db.runSync(
-    `INSERT INTO documentos (persona_id, tipo, numero, fecha_emision, fecha_vencimiento, nota)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-    d.persona_id, d.tipo, d.numero, d.fecha_emision, d.fecha_vencimiento, d.nota
+    `INSERT INTO documentos (persona_id, categoria, titulo, datos, fecha_emision, fecha_vencimiento, nota)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    d.persona_id, d.categoria, d.titulo, d.datos, d.fecha_emision, d.fecha_vencimiento, d.nota
   );
   return r.lastInsertRowId;
 }

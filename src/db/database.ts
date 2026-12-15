@@ -1,6 +1,7 @@
 import * as SQLite from 'expo-sqlite';
 
-export const db = SQLite.openDatabaseSync('documentos.db');
+// Archivo nuevo: así empezamos con el esquema actualizado sin migrar.
+export const db = SQLite.openDatabaseSync('documentos_v2.db');
 
 const VERSION_ACTUAL = 1;
 
@@ -21,11 +22,13 @@ export function iniciarBD() {
       CREATE TABLE documentos (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         persona_id INTEGER NOT NULL REFERENCES personas(id) ON DELETE CASCADE,
-        tipo TEXT NOT NULL,
-        numero TEXT,
+        categoria TEXT NOT NULL,
+        titulo TEXT,
+        datos TEXT,
         fecha_emision TEXT,
         fecha_vencimiento TEXT,
         nota TEXT,
+        favorito INTEGER NOT NULL DEFAULT 0,
         creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
       CREATE TABLE archivos (
@@ -42,6 +45,7 @@ export function iniciarBD() {
         notificacion_id TEXT NOT NULL
       );
       CREATE INDEX idx_documentos_persona ON documentos(persona_id);
+      CREATE INDEX idx_documentos_categoria ON documentos(categoria);
       CREATE INDEX idx_documentos_vence ON documentos(fecha_vencimiento);
     `);
   }

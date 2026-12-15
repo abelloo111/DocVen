@@ -1,8 +1,10 @@
 import { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colores, espacio } from '../theme';
 import { EstadoVencimiento, aTexto, estadoDe, textoDias } from '../utils/fechas';
 import { Documento } from '../types';
+import { categoriaDe, lineasTarjeta, tituloDe } from '../categorias';
 
 export function Boton({
   titulo, onPress, tipo = 'primario',
@@ -55,25 +57,31 @@ export function Chips({
   );
 }
 
-const colorEstado: Record<EstadoVencimiento, string> = {
+export const colorEstado: Record<EstadoVencimiento, string> = {
   vencido: colores.alerta, urgente: colores.alerta, pronto: colores.aviso, vigente: colores.ok,
 };
 
 export function FilaDocumento({
   doc, subtitulo, onPress,
 }: { doc: Documento; subtitulo?: string; onPress: () => void }) {
+  const cat = categoriaDe(doc.categoria);
   const estado = estadoDe(doc.fecha_vencimiento);
   return (
-    <Pressable onPress={onPress} style={e.fila}>
-      <View style={[e.franja, { backgroundColor: estado ? colorEstado[estado] : colores.borde }]} />
-      <View style={{ flex: 1, paddingBottom: 10 }}>
-        <Text style={e.filaTitulo}>{doc.tipo}</Text>
+    <Pressable onPress={onPress} style={[e.fila, { borderColor: cat.color }]}>
+      <View style={[e.icono, { backgroundColor: cat.color }]}>
+        <MaterialCommunityIcons name={cat.icono} size={24} color="#FFFFFF" />
+      </View>
+      <View style={{ flex: 1, paddingVertical: 10, paddingRight: 12 }}>
+        <Text style={e.filaTitulo}>{tituloDe(doc)}</Text>
         {subtitulo ? <Text style={e.filaSub}>{subtitulo}</Text> : null}
-        <Text style={[e.filaSub, estado && { color: colorEstado[estado] }]}>
-          {doc.fecha_vencimiento
-            ? `${textoDias(doc.fecha_vencimiento)} (${aTexto(doc.fecha_vencimiento)})`
-            : 'Sin fecha de vencimiento'}
-        </Text>
+        {lineasTarjeta(doc).map((l) => (
+          <Text key={l} style={e.filaSub}>{l}</Text>
+        ))}
+        {doc.fecha_vencimiento && estado ? (
+          <Text style={[e.estado, { color: colorEstado[estado] }]}>
+            {textoDias(doc.fecha_vencimiento)} ({aTexto(doc.fecha_vencimiento)})
+          </Text>
+        ) : null}
       </View>
     </Pressable>
   );
@@ -106,11 +114,12 @@ const e = StyleSheet.create({
     borderRadius: 20, paddingVertical: 8, paddingHorizontal: 14,
   },
   fila: {
-    flexDirection: 'row', backgroundColor: colores.superficie, borderRadius: 10,
-    borderWidth: 1, borderColor: colores.borde, marginBottom: espacio.s, overflow: 'hidden',
+    flexDirection: 'row', backgroundColor: colores.tarjeta, borderRadius: 12,
+    borderWidth: 2, marginBottom: espacio.s, overflow: 'hidden',
   },
-  franja: { width: 6 },
-  filaTitulo: { fontSize: 16, fontWeight: '600', color: colores.tinta, paddingTop: 12, paddingHorizontal: 12 },
-  filaSub: { color: colores.tintaSuave, paddingHorizontal: 12, paddingBottom: 2 },
+  icono: { width: 52, alignItems: 'center', paddingTop: 12 },
+  filaTitulo: { fontSize: 16, fontWeight: '700', color: colores.tinta, paddingHorizontal: 12 },
+  filaSub: { color: colores.tintaSuave, paddingHorizontal: 12, paddingTop: 2 },
+  estado: { fontWeight: '600', paddingHorizontal: 12, paddingTop: 4 },
   seccion: { fontSize: 18, fontWeight: '700', color: colores.tinta, marginBottom: espacio.s },
 });

@@ -16,16 +16,29 @@ Notifications.setNotificationHandler({
 });
 
 export async function pedirPermiso(): Promise<boolean> {
-  if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync(CANAL, {
-      name: 'Vencimientos de documentos',
-      importance: Notifications.AndroidImportance.DEFAULT,
-    });
+  try {
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync(CANAL, {
+        name: 'Vencimientos de documentos',
+        importance: Notifications.AndroidImportance.DEFAULT,
+        vibrationPattern: [0, 250, 250, 250],
+        lightColor: '#0F5C6E',
+      });
+    }
+  } catch (error) {
+    // Si el canal falla, seguimos: Android usa su canal predeterminado.
+    console.warn('No se pudo crear el canal de notificaciones', error);
   }
-  const actual = await Notifications.getPermissionsAsync();
-  if (actual.granted) return true;
-  const pedido = await Notifications.requestPermissionsAsync();
-  return pedido.granted;
+
+  try {
+    const actual = await Notifications.getPermissionsAsync();
+    if (actual.granted) return true;
+    const pedido = await Notifications.requestPermissionsAsync();
+    return pedido.granted;
+  } catch (error) {
+    console.warn('No se pudo pedir el permiso de notificaciones', error);
+    return false;
+  }
 }
 
 export async function cancelarRecordatorios(documentoId: number) {
