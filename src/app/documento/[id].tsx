@@ -1,10 +1,11 @@
 import { useCallback, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { eliminarDocumento, obtenerDocumento } from '../../db/documentos';
 import { DocumentoConPersona } from '../../types';
 import { Boton, Vacio, colorEstado } from '../../components/ui';
+import { useDialogos } from '../../components/Dialogos';
 import { categoriaDe, leerDatos, tituloDe } from '../../categorias';
 import { aTexto, estadoDe, textoDias } from '../../utils/fechas';
 import { colores, espacio } from '../../theme';
@@ -20,22 +21,21 @@ function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
 
 export default function DetalleDocumento() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { confirmar } = useDialogos();
   const [doc, setDoc] = useState<DocumentoConPersona | null>(null);
 
   useFocusEffect(useCallback(() => setDoc(obtenerDocumento(Number(id))), [id]));
 
-  function confirmarEliminar() {
-    Alert.alert('Eliminar documento', 'Esta acción no se puede deshacer.', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Eliminar',
-        style: 'destructive',
-        onPress: async () => {
-          await eliminarDocumento(Number(id));
-          router.back();
-        },
-      },
-    ]);
+  async function confirmarEliminar() {
+    const si = await confirmar({
+      titulo: 'Eliminar documento',
+      mensaje: 'Esta acción no se puede deshacer.',
+      textoConfirmar: 'Eliminar',
+      peligro: true,
+    });
+    if (!si) return;
+    await eliminarDocumento(Number(id));
+    router.back();
   }
 
   if (!doc) return <Vacio texto="No se encontró este documento." />;
@@ -74,6 +74,7 @@ export default function DetalleDocumento() {
       {cat.vencimiento ? <Dato etiqueta="Vencimiento" valor={aTexto(doc.fecha_vencimiento)} /> : null}
       <Dato etiqueta="Nota" valor={doc.nota ?? '—'} />
 
+      <Boton titulo="Editar documento" tipo="secundario" onPress={() => router.push(`/documento/editar?id=${doc.id}`)} />
       <Boton titulo="Eliminar documento" tipo="peligro" onPress={confirmarEliminar} />
     </ScrollView>
   );

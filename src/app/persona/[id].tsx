@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -10,12 +10,14 @@ import { Documento, Persona } from '../../types';
 import { CATEGORIAS, categoriaDe } from '../../categorias';
 import { BotonIcono, Encabezado } from '../../components/Encabezado';
 import { Boton, FilaDocumento, Vacio } from '../../components/ui';
+import { useDialogos } from '../../components/Dialogos';
 import { colores, espacio } from '../../theme';
 
 export default function InicioPerfil() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const personaId = Number(id);
   const { bottom } = useSafeAreaInsets();
+  const { confirmar, menu } = useDialogos();
   const [persona, setPersona] = useState<Persona | null>(null);
   const [docs, setDocs] = useState<Documento[]>([]);
   const [filtro, setFiltro] = useState<string | null>(null);
@@ -27,29 +29,28 @@ export default function InicioPerfil() {
     }, [personaId])
   );
 
-  function confirmarEliminar() {
-    Alert.alert(
-      'Eliminar perfil',
-      'Se borrarán también sus documentos y recordatorios. Esta acción no se puede deshacer.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Eliminar',
-          style: 'destructive',
-          onPress: async () => {
-            await eliminarPersona(personaId);
-            router.replace('/');
-          },
-        },
-      ]
-    );
+  async function confirmarEliminar() {
+    const si = await confirmar({
+      titulo: 'Eliminar perfil',
+      mensaje: 'Se borrarán también sus documentos y recordatorios. Esta acción no se puede deshacer.',
+      textoConfirmar: 'Eliminar',
+      peligro: true,
+    });
+    if (!si) return;
+    await eliminarPersona(personaId);
+    router.replace('/');
   }
 
-  function abrirMenu() {
-    Alert.alert('Opciones del perfil', undefined, [
-      { text: 'Eliminar perfil', style: 'destructive', onPress: confirmarEliminar },
-      { text: 'Cancelar', style: 'cancel' },
-    ]);
+  async function abrirMenu() {
+    const opcion = await menu(
+      [
+        { id: 'editar', texto: 'Editar perfil', icono: 'account-edit-outline' },
+        { id: 'eliminar', texto: 'Eliminar perfil', icono: 'trash-can-outline', peligro: true },
+      ],
+      persona?.nombre
+    );
+    if (opcion === 'editar') router.push(`/persona/editar?id=${personaId}`);
+    if (opcion === 'eliminar') await confirmarEliminar();
   }
 
   if (!persona) {
