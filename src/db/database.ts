@@ -1,9 +1,8 @@
 import * as SQLite from 'expo-sqlite';
 
-// Archivo nuevo: así empezamos con el esquema actualizado sin migrar.
 export const db = SQLite.openDatabaseSync('documentos_v2.db');
 
-const VERSION_ACTUAL = 1;
+const VERSION_ACTUAL = 2;
 
 export function iniciarBD() {
   db.execSync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
@@ -49,5 +48,15 @@ export function iniciarBD() {
       CREATE INDEX idx_documentos_vence ON documentos(fecha_vencimiento);
     `);
   }
+
+  if (version < 2) {
+    // Adjuntos: miniatura cifrada y nombre original (para PDF). No borra datos existentes.
+    db.execSync(`
+      ALTER TABLE archivos ADD COLUMN miniatura TEXT;
+      ALTER TABLE archivos ADD COLUMN nombre TEXT;
+      CREATE INDEX idx_archivos_documento ON archivos(documento_id);
+    `);
+  }
+
   db.execSync(`PRAGMA user_version = ${VERSION_ACTUAL}`);
 }

@@ -5,6 +5,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { eliminarDocumento, obtenerDocumento } from '../../db/documentos';
 import { DocumentoConPersona } from '../../types';
 import { Boton, Vacio, colorEstado } from '../../components/ui';
+import { Adjuntos } from '../../components/Adjuntos';
 import { useDialogos } from '../../components/Dialogos';
 import { categoriaDe, leerDatos, tituloDe } from '../../categorias';
 import { aTexto, estadoDe, textoDias } from '../../utils/fechas';
@@ -29,7 +30,7 @@ export default function DetalleDocumento() {
   async function confirmarEliminar() {
     const si = await confirmar({
       titulo: 'Eliminar documento',
-      mensaje: 'Esta acción no se puede deshacer.',
+      mensaje: 'Se borrarán también sus adjuntos cifrados. Esta acción no se puede deshacer.',
       textoConfirmar: 'Eliminar',
       peligro: true,
     });
@@ -66,6 +67,8 @@ export default function DetalleDocumento() {
           {textoDias(doc.fecha_vencimiento)}
         </Text>
       ) : null}
+
+      <Adjuntos documentoId={doc.id} />
 
       {cat.campos.map((c) => (
         <Dato key={c.clave} etiqueta={c.etiqueta} valor={datos[c.clave] ?? '—'} />

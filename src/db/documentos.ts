@@ -1,6 +1,7 @@
 import { db } from './database';
 import { Documento, DocumentoConPersona } from '../types';
 import { cancelarRecordatorios } from '../services/recordatorios';
+import { borrarArchivosDeDocumento } from '../services/adjuntos';
 
 type NuevoDocumento = {
   persona_id: number;
@@ -51,5 +52,6 @@ export function proximosVencimientos(limite = 5): DocumentoConPersona[] {
 
 export async function eliminarDocumento(id: number) {
   await cancelarRecordatorios(id);
+  borrarArchivosDeDocumento(id); // borra los archivos cifrados del disco
   db.runSync('DELETE FROM documentos WHERE id = ?', id);
 }

@@ -5,6 +5,7 @@ import { colores, espacio } from '../theme';
 import { EstadoVencimiento, aTexto, estadoDe, textoDias } from '../utils/fechas';
 import { Documento } from '../types';
 import { categoriaDe, lineasTarjeta, tituloDe } from '../categorias';
+import { MiniaturaDocumento } from './Miniatura';
 
 export function Boton({
   titulo, onPress, tipo = 'primario',
@@ -83,6 +84,7 @@ export function FilaDocumento({
           </Text>
         ) : null}
       </View>
+      <MiniaturaDocumento documentoId={doc.id} />
     </Pressable>
   );
 }
