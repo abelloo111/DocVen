@@ -1,16 +1,26 @@
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { listarPersonas } from '../db/personas';
 import { PersonaConConteo } from '../types';
-import { Encabezado } from '../components/Encabezado';
+import { Avatar, BotonIcono, Encabezado, Marca } from '../components/Encabezado';
+import { useDialogos } from '../components/Dialogos';
 import { Boton, Vacio } from '../components/ui';
-import { colores, espacio } from '../theme';
+import { Texto } from '../components/Texto';
+import { NombreIcono } from '../categorias';
+import { Paleta, Preferencia, espacio, useEstilos, useTema } from '../theme';
 
-const COLORES_AVATAR = ['#2F6FDB', '#7B4FD0', '#0E9AA7', '#C23B85'];
+const OPCIONES_TEMA: { id: Preferencia; texto: string; icono: NombreIcono }[] = [
+  { id: 'sistema', texto: 'Automático (según el teléfono)', icono: 'cellphone-cog' },
+  { id: 'claro', texto: 'Claro', icono: 'white-balance-sunny' },
+  { id: 'oscuro', texto: 'Oscuro', icono: 'weather-night' },
+];
 
 export default function Perfiles() {
+  const { c, preferencia, setPreferencia } = useTema();
+  const { menu } = useDialogos();
+  const e = useEstilos(crear);
   const [personas, setPersonas] = useState<PersonaConConteo[]>([]);
 
   useFocusEffect(
@@ -19,50 +29,51 @@ export default function Perfiles() {
     }, [])
   );
 
-  return (
-    <View style={{ flex: 1, backgroundColor: colores.fondo }}>
-      <Encabezado saludo="Bienvenido a" titulo="DocVen" />
-      <ScrollView contentContainerStyle={{ padding: espacio.m, paddingBottom: 40 }}>
-        <Text style={e.pregunta}>¿De quién son los documentos que quieres ver?</Text>
+  async function elegirApariencia() {
+    const r = await menu(
+      OPCIONES_TEMA.map((o) => ({ id: o.id, texto: o.id === preferencia ? `${o.texto}  ✓` : o.texto, icono: o.icono })),
+      'Apariencia'
+    );
+    if (r === 'sistema' || r === 'claro' || r === 'oscuro') setPreferencia(r);
+  }
 
+  return (
+    <View style={{ flex: 1, backgroundColor: c.fondo }}>
+      <Encabezado
+        saludo="Bienvenido"
+        titulo="Elige un perfil"
+        izquierda={<Marca />}
+        derecha={<BotonIcono icono="theme-light-dark" etiqueta="Cambiar apariencia" onPress={elegirApariencia} />}
+      />
+      <ScrollView contentContainerStyle={{ padding: espacio.m, paddingBottom: 40 }}>
         {personas.length === 0 ? (
           <Vacio texto="Crea el primer perfil: puede ser el tuyo o el de alguien de tu familia." />
         ) : (
           personas.map((p) => (
-            <Pressable
-              key={p.id}
-              onPress={() => router.push(`/persona/${p.id}`)}
-              accessibilityRole="button"
-              style={e.tarjeta}
-            >
-              <View style={[e.avatar, { backgroundColor: COLORES_AVATAR[p.id % COLORES_AVATAR.length] }]}>
-                <Text style={e.inicial}>{p.nombre.trim().charAt(0).toUpperCase()}</Text>
-              </View>
+            <Pressable key={p.id} onPress={() => router.push(`/persona/${p.id}`)} accessibilityRole="button" style={e.tarjeta}>
+              <Avatar nombre={p.nombre} id={p.id} />
               <View style={{ flex: 1 }}>
-                <Text style={e.nombre}>{p.nombre}</Text>
-                <Text style={e.sub}>
+                <Texto style={e.nombre}>{p.nombre}</Texto>
+                <Texto style={e.sub}>
                   {p.parentesco} · {p.total_documentos} {p.total_documentos === 1 ? 'documento' : 'documentos'}
-                </Text>
+                </Texto>
               </View>
-              <MaterialCommunityIcons name="chevron-right" size={26} color={colores.tintaSuave} />
+              <MaterialCommunityIcons name="chevron-right" size={26} color={c.texto2} />
             </Pressable>
           ))
         )}
-
         <Boton titulo="Agregar perfil" onPress={() => router.push('/persona/nueva')} />
       </ScrollView>
     </View>
   );
 }
 
-const e = StyleSheet.create({
-  pregunta: { fontSize: 18, fontWeight: '600', color: colores.tinta, marginBottom: espacio.m, marginTop: espacio.s },
-  tarjeta: {
-    flexDirection: 'row', alignItems: 'center', backgroundColor: colores.tarjeta,
-    borderRadius: 16, padding: 14, marginBottom: espacio.s, minHeight: 72,
-  },
-  avatar: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginRight: 14 },
-  inicial: { color: '#FFFFFF', fontSize: 22, fontWeight: '700' },
-  nombre: { fontSize: 18, fontWeight: '700', color: colores.tinta },
-  sub: { color: colores.tintaSuave, marginTop: 2 },
-});
+const crear = (c: Paleta) =>
+  StyleSheet.create({
+    tarjeta: {
+      flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: c.tarjeta, borderRadius: 18,
+      borderWidth: 1, borderColor: c.borde, padding: 14, marginBottom: 10, minHeight: 76,
+    },
+    nombre: { fontSize: 18, fontWeight: '700', color: c.texto },
+    sub: { color: c.texto2, fontSize: 14, marginTop: 2 },
+  });

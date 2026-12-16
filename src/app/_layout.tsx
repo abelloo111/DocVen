@@ -1,23 +1,32 @@
+import { useEffect } from 'react';
+import { LogBox } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { LogBox } from 'react-native';
+import * as SplashScreen from 'expo-splash-screen';
+import { useFonts } from 'expo-font';
+import {
+  Figtree_400Regular, Figtree_500Medium, Figtree_700Bold, Figtree_800ExtraBold,
+} from '@expo-google-fonts/figtree';
 import { iniciarBD } from '../db/database';
 import { DialogosProvider } from '../components/Dialogos';
-import { colores } from '../theme';
+import { TemaProvider, useTema } from '../theme';
 
 LogBox.ignoreLogs(['expo-notifications']);
+SplashScreen.preventAutoHideAsync();
 iniciarBD();
 
-export default function Layout() {
+function Pila() {
+  const { c, modo } = useTema();
   return (
-    <DialogosProvider>
-      <StatusBar style="light" />
+    <>
+      <StatusBar style={modo === 'oscuro' ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: colores.primario },
-          headerTintColor: colores.sobrePrimario,
+          headerStyle: { backgroundColor: c.fondo },
+          headerTintColor: c.texto,
+          headerTitleStyle: { fontFamily: 'Figtree_700Bold', fontSize: 18 },
           headerShadowVisible: false,
-          contentStyle: { backgroundColor: colores.fondo },
+          contentStyle: { backgroundColor: c.fondo },
         }}
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />
@@ -28,6 +37,27 @@ export default function Layout() {
         <Stack.Screen name="documento/editar" options={{ title: 'Editar documento' }} />
         <Stack.Screen name="documento/[id]" options={{ title: 'Documento' }} />
       </Stack>
-    </DialogosProvider>
+    </>
+  );
+}
+
+export default function Layout() {
+  const [fuentes, errorFuentes] = useFonts({
+    Figtree_400Regular, Figtree_500Medium, Figtree_700Bold, Figtree_800ExtraBold,
+  });
+  const lista = fuentes || !!errorFuentes;
+
+  useEffect(() => {
+    if (lista) SplashScreen.hideAsync();
+  }, [lista]);
+
+  if (!lista) return null;
+
+  return (
+    <TemaProvider>
+      <DialogosProvider>
+        <Pila />
+      </DialogosProvider>
+    </TemaProvider>
   );
 }

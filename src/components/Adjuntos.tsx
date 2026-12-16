@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Modal, Pressable, StyleSheet, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -11,10 +11,13 @@ import {
 import { MiniaturaArchivo } from './Miniatura';
 import { useDialogos } from './Dialogos';
 import { Boton } from './ui';
-import { colores, espacio } from '../theme';
+import { Texto } from './Texto';
+import { Paleta, espacio, useEstilos, useTema } from '../theme';
 
 export function Adjuntos({ documentoId }: { documentoId: number }) {
   const { avisar, confirmar, menu } = useDialogos();
+  const { c } = useTema();
+  const e = useEstilos(crear);
   const { top } = useSafeAreaInsets();
   const [lista, setLista] = useState<Archivo[]>([]);
   const [ocupado, setOcupado] = useState<string | null>(null);
@@ -38,7 +41,6 @@ export function Adjuntos({ documentoId }: { documentoId: number }) {
       'Agregar adjunto'
     );
     if (!opcion) return;
-
     try {
       if (opcion === 'camara') {
         const permiso = await ImagePicker.requestCameraPermissionsAsync();
@@ -92,7 +94,6 @@ export function Adjuntos({ documentoId }: { documentoId: number }) {
       recargar();
       return;
     }
-
     try {
       setOcupado('Descifrando…');
       if (esImagen) setVisor(await imagenDesdeArchivo(a.ruta));
@@ -106,7 +107,7 @@ export function Adjuntos({ documentoId }: { documentoId: number }) {
 
   return (
     <View style={{ marginBottom: espacio.m }}>
-      <Text style={e.titulo}>Adjuntos ({lista.length})</Text>
+      <Texto style={e.titulo}>Adjuntos ({lista.length})</Texto>
 
       {lista.length > 0 ? (
         <View style={e.rejilla}>
@@ -122,26 +123,26 @@ export function Adjuntos({ documentoId }: { documentoId: number }) {
                 <MiniaturaArchivo nombre={a.miniatura} estilo={{ width: '100%', height: '100%' }} />
               ) : (
                 <View style={e.pdf}>
-                  <MaterialCommunityIcons name="file-pdf-box" size={38} color={colores.alerta} />
-                  <Text style={e.pdfNombre} numberOfLines={2}>{a.nombre ?? 'PDF'}</Text>
+                  <MaterialCommunityIcons name="file-pdf-box" size={38} color={c.rojo} />
+                  <Texto style={e.pdfNombre} numberOfLines={2}>{a.nombre ?? 'PDF'}</Texto>
                 </View>
               )}
             </Pressable>
           ))}
         </View>
       ) : (
-        <Text style={e.vacio}>Aún no hay fotos ni PDF en este documento.</Text>
+        <Texto style={e.vacio}>Aún no hay fotos ni PDF en este documento.</Texto>
       )}
 
       {ocupado ? (
         <View style={e.ocupado}>
-          <ActivityIndicator color={colores.primario} />
-          <Text style={{ color: colores.tintaSuave, marginLeft: 10 }}>{ocupado}</Text>
+          <ActivityIndicator color={c.acento} />
+          <Texto style={{ color: c.texto2, marginLeft: 10 }}>{ocupado}</Texto>
         </View>
       ) : (
         <Boton titulo="Agregar foto o PDF" tipo="secundario" onPress={agregar} />
       )}
-      <Text style={e.nota}>Se guardan cifrados en este teléfono. Máximo 10 MB por archivo.</Text>
+      <Texto style={e.nota}>Se guardan cifrados en este teléfono. Máximo 10 MB por archivo.</Texto>
 
       <Modal visible={!!visor} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setVisor(null)}>
         <View style={{ flex: 1, backgroundColor: '#000' }}>
@@ -160,17 +161,18 @@ export function Adjuntos({ documentoId }: { documentoId: number }) {
   );
 }
 
-const e = StyleSheet.create({
-  titulo: { fontSize: 18, fontWeight: '700', color: colores.tinta, marginBottom: espacio.s },
-  rejilla: { flexDirection: 'row', flexWrap: 'wrap', gap: espacio.s, marginBottom: espacio.s },
-  celda: { width: 96, height: 96, borderRadius: 12, overflow: 'hidden', backgroundColor: colores.tarjeta },
-  pdf: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 6 },
-  pdfNombre: { fontSize: 12, color: colores.tinta, textAlign: 'center' },
-  vacio: { color: colores.tintaSuave, marginBottom: espacio.s },
-  ocupado: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 52 },
-  nota: { color: colores.tintaSuave, fontSize: 13, marginTop: espacio.xs },
-  cerrar: {
-    position: 'absolute', right: 16, width: 48, height: 48, borderRadius: 24,
-    backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center',
-  },
-});
+const crear = (c: Paleta) =>
+  StyleSheet.create({
+    titulo: { fontSize: 18, fontWeight: '700', color: c.texto, marginBottom: espacio.s },
+    rejilla: { flexDirection: 'row', flexWrap: 'wrap', gap: espacio.s, marginBottom: espacio.s },
+    celda: { width: 96, height: 96, borderRadius: 14, overflow: 'hidden', backgroundColor: c.tarjeta, borderWidth: 1, borderColor: c.borde },
+    pdf: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 6 },
+    pdfNombre: { fontSize: 12, color: c.texto, textAlign: 'center' },
+    vacio: { color: c.texto2, marginBottom: espacio.s },
+    ocupado: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 52 },
+    nota: { color: c.texto2, fontSize: 13, marginTop: espacio.xs },
+    cerrar: {
+      position: 'absolute', right: 16, width: 48, height: 48, borderRadius: 24,
+      backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center',
+    },
+  });

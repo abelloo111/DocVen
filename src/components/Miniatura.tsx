@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Image, StyleProp, ImageStyle } from 'react-native';
+import { Image, ImageStyle, StyleProp } from 'react-native';
 import { miniaturaDe } from '../db/archivos';
 import { imagenDesdeArchivo } from '../services/adjuntos';
-import { colores } from '../theme';
+import { useTema } from '../theme';
 
 const cache = new Map<string, string>();
 
@@ -38,8 +38,8 @@ export function MiniaturaArchivo({ nombre, estilo }: { nombre: string | null; es
   return <Image source={{ uri }} style={estilo} resizeMode="cover" />;
 }
 
-/** Miniatura que se muestra en la tarjeta de un documento (si tiene fotos adjuntas). */
 export function MiniaturaDocumento({ documentoId }: { documentoId: number }) {
+  const { c } = useTema();
   const nombre = miniaturaDe(documentoId);
   const uri = useMiniatura(nombre);
   if (!uri) return null;
@@ -48,10 +48,7 @@ export function MiniaturaDocumento({ documentoId }: { documentoId: number }) {
       source={{ uri }}
       accessibilityLabel="Miniatura del documento"
       resizeMode="cover"
-      style={{
-        width: 64, height: 64, borderRadius: 10, alignSelf: 'center', marginRight: 10,
-        backgroundColor: colores.borde,
-      }}
+      style={{ width: 56, height: 56, borderRadius: 12, backgroundColor: c.borde }}
     />
   );
 }

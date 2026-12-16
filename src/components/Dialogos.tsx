@@ -1,9 +1,10 @@
 import { createContext, ReactNode, useCallback, useContext, useMemo, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colores } from '../theme';
+import { Paleta, useEstilos, useTema } from '../theme';
 import { NombreIcono } from '../categorias';
+import { Texto } from './Texto';
 
 export type AccionMenu = { id: string; texto: string; icono?: NombreIcono; peligro?: boolean };
 
@@ -21,12 +22,14 @@ type Api = {
 const Contexto = createContext<Api | null>(null);
 
 export function useDialogos(): Api {
-  const c = useContext(Contexto);
-  if (!c) throw new Error('Falta DialogosProvider en el layout.');
-  return c;
+  const x = useContext(Contexto);
+  if (!x) throw new Error('Falta DialogosProvider en el layout.');
+  return x;
 }
 
 export function DialogosProvider({ children }: { children: ReactNode }) {
+  const { c } = useTema();
+  const e = useEstilos(crear);
   const [pedido, setPedido] = useState<Pedido | null>(null);
   const [visible, setVisible] = useState(false);
   const resolver = useRef<((v: unknown) => void) | null>(null);
@@ -35,7 +38,7 @@ export function DialogosProvider({ children }: { children: ReactNode }) {
   const abrir = useCallback(
     (p: Pedido) =>
       new Promise<unknown>((resolve) => {
-        resolver.current?.(undefined); // si había otro abierto, se cancela
+        resolver.current?.(undefined);
         resolver.current = resolve;
         setPedido(p);
         setVisible(true);
@@ -57,11 +60,8 @@ export function DialogosProvider({ children }: { children: ReactNode }) {
       },
       confirmar: async (o) =>
         (await abrir({
-          tipo: 'confirmar',
-          titulo: o.titulo,
-          mensaje: o.mensaje,
-          textoConfirmar: o.textoConfirmar ?? 'Confirmar',
-          peligro: o.peligro ?? false,
+          tipo: 'confirmar', titulo: o.titulo, mensaje: o.mensaje,
+          textoConfirmar: o.textoConfirmar ?? 'Confirmar', peligro: o.peligro ?? false,
         })) === true,
       menu: async (acciones, titulo) => {
         const r = await abrir({ tipo: 'menu', acciones, titulo });
@@ -72,59 +72,54 @@ export function DialogosProvider({ children }: { children: ReactNode }) {
   );
 
   const esMenu = pedido?.tipo === 'menu';
+  const cancelar = () => cerrar(pedido?.tipo === 'confirmar' ? false : null);
 
   return (
     <Contexto.Provider value={api}>
       {children}
       <Modal
-        transparent
-        statusBarTranslucent
-        visible={visible}
-        animationType={esMenu ? 'slide' : 'fade'}
-        onRequestClose={() => cerrar(pedido?.tipo === 'confirmar' ? false : null)}
+        transparent statusBarTranslucent visible={visible}
+        animationType={esMenu ? 'slide' : 'fade'} onRequestClose={cancelar}
       >
         <Pressable
           style={[e.fondo, esMenu ? { justifyContent: 'flex-end' } : { justifyContent: 'center', padding: 24 }]}
-          onPress={() => cerrar(pedido?.tipo === 'confirmar' ? false : null)}
+          onPress={cancelar}
         >
           {pedido?.tipo === 'menu' ? (
             <Pressable onPress={() => {}} style={[e.hoja, { paddingBottom: 16 + bottom }]}>
               <View style={e.asa} />
-              {pedido.titulo ? <Text style={e.hojaTitulo}>{pedido.titulo}</Text> : null}
+              {pedido.titulo ? <Texto style={e.hojaTitulo}>{pedido.titulo}</Texto> : null}
               {pedido.acciones.map((a) => (
                 <Pressable key={a.id} onPress={() => cerrar(a.id)} accessibilityRole="button" style={e.fila}>
                   {a.icono ? (
                     <MaterialCommunityIcons
-                      name={a.icono}
-                      size={24}
-                      color={a.peligro ? colores.alerta : colores.primario}
-                      style={{ marginRight: 14 }}
+                      name={a.icono} size={24} color={a.peligro ? c.rojo : c.acento} style={{ marginRight: 14 }}
                     />
                   ) : null}
-                  <Text style={[e.filaTexto, a.peligro && { color: colores.alerta }]}>{a.texto}</Text>
+                  <Texto style={[e.filaTexto, a.peligro && { color: c.rojo }]}>{a.texto}</Texto>
                 </Pressable>
               ))}
               <Pressable onPress={() => cerrar(null)} accessibilityRole="button" style={[e.fila, e.cancelar]}>
-                <Text style={[e.filaTexto, { textAlign: 'center', flex: 1, color: colores.tintaSuave }]}>Cancelar</Text>
+                <Texto style={[e.filaTexto, { textAlign: 'center', flex: 1, color: c.texto2 }]}>Cancelar</Texto>
               </Pressable>
             </Pressable>
           ) : pedido ? (
             <Pressable onPress={() => {}} style={e.caja}>
-              <Text style={e.titulo}>{pedido.titulo}</Text>
-              {pedido.mensaje ? <Text style={e.mensaje}>{pedido.mensaje}</Text> : null}
+              <Texto style={e.titulo}>{pedido.titulo}</Texto>
+              {pedido.mensaje ? <Texto style={e.mensaje}>{pedido.mensaje}</Texto> : null}
               <View style={e.botones}>
                 {pedido.tipo === 'confirmar' ? (
                   <>
-                    <BotonDialogo texto="Cancelar" onPress={() => cerrar(false)} />
+                    <BotonDialogo texto="Cancelar" fondo={c.acentoSuave} color={c.acento} onPress={() => cerrar(false)} />
                     <BotonDialogo
                       texto={pedido.textoConfirmar}
-                      relleno
-                      color={pedido.peligro ? colores.alerta : colores.primario}
+                      fondo={pedido.peligro ? c.rojo : c.acento}
+                      color={pedido.peligro ? c.sobreRojo : c.sobreAcento}
                       onPress={() => cerrar(true)}
                     />
                   </>
                 ) : (
-                  <BotonDialogo texto="Entendido" relleno color={colores.primario} onPress={() => cerrar(undefined)} />
+                  <BotonDialogo texto="Entendido" fondo={c.acento} color={c.sobreAcento} onPress={() => cerrar(undefined)} />
                 )}
               </View>
             </Pressable>
@@ -135,34 +130,32 @@ export function DialogosProvider({ children }: { children: ReactNode }) {
   );
 }
 
-function BotonDialogo({
-  texto, onPress, relleno, color = colores.primario,
-}: { texto: string; onPress: () => void; relleno?: boolean; color?: string }) {
+function BotonDialogo({ texto, onPress, fondo, color }: { texto: string; onPress: () => void; fondo: string; color: string }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [
-        e.boton,
-        { borderColor: color, backgroundColor: relleno ? color : 'transparent', opacity: pressed ? 0.8 : 1 },
-      ]}
+      style={({ pressed }) => ({
+        flex: 1, minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
+        paddingHorizontal: 8, backgroundColor: fondo, opacity: pressed ? 0.85 : 1,
+      })}
     >
-      <Text style={{ color: relleno ? '#FFFFFF' : color, fontSize: 16, fontWeight: '600' }}>{texto}</Text>
+      <Texto style={{ color, fontSize: 16, fontWeight: '700' }}>{texto}</Texto>
     </Pressable>
   );
 }
 
-const e = StyleSheet.create({
-  fondo: { flex: 1, backgroundColor: 'rgba(10, 25, 45, 0.55)' },
-  caja: { backgroundColor: colores.superficie, borderRadius: 24, padding: 22 },
-  titulo: { fontSize: 20, fontWeight: '700', color: colores.tinta },
-  mensaje: { fontSize: 16, lineHeight: 23, color: colores.tintaSuave, marginTop: 10 },
-  botones: { flexDirection: 'row', gap: 10, marginTop: 22 },
-  boton: { flex: 1, minHeight: 48, borderWidth: 1.5, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
-  hoja: { backgroundColor: colores.superficie, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 16, paddingTop: 10 },
-  asa: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: colores.borde, marginBottom: 12 },
-  hojaTitulo: { fontSize: 18, fontWeight: '700', color: colores.tinta, paddingHorizontal: 8, marginBottom: 6 },
-  fila: { flexDirection: 'row', alignItems: 'center', minHeight: 54, paddingHorizontal: 12, borderRadius: 14 },
-  filaTexto: { fontSize: 17, fontWeight: '500', color: colores.tinta },
-  cancelar: { backgroundColor: colores.tarjeta, marginTop: 8 },
-});
+const crear = (c: Paleta) =>
+  StyleSheet.create({
+    fondo: { flex: 1, backgroundColor: c.escrim },
+    caja: { backgroundColor: c.elevada, borderRadius: 24, padding: 22 },
+    titulo: { fontSize: 20, fontWeight: '800', color: c.texto },
+    mensaje: { fontSize: 16, lineHeight: 23, color: c.texto2, marginTop: 10 },
+    botones: { flexDirection: 'row', gap: 10, marginTop: 22 },
+    hoja: { backgroundColor: c.elevada, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 16, paddingTop: 10 },
+    asa: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: c.borde, marginBottom: 12 },
+    hojaTitulo: { fontSize: 18, fontWeight: '800', color: c.texto, paddingHorizontal: 8, marginBottom: 6 },
+    fila: { flexDirection: 'row', alignItems: 'center', minHeight: 54, paddingHorizontal: 12, borderRadius: 14 },
+    filaTexto: { fontSize: 17, fontWeight: '500', color: c.texto },
+    cancelar: { backgroundColor: c.fondo, marginTop: 8 },
+  });

@@ -1,21 +1,23 @@
 import { useState } from 'react';
-import { ScrollView, Text } from 'react-native';
+import { ScrollView } from 'react-native';
 import { router } from 'expo-router';
 import { crearDocumento, obtenerDocumento } from '../db/documentos';
 import { actualizarDocumento } from '../db/edicion';
 import { obtenerPersona } from '../db/personas';
 import { cancelarRecordatorios, programarRecordatorios } from '../services/recordatorios';
 import { Boton, Campo, Chips, Vacio } from './ui';
+import { Texto } from './Texto';
 import { useDialogos } from './Dialogos';
 import { CATEGORIAS, CampoDef, categoriaDe, leerDatos } from '../categorias';
 import { aISO } from '../utils/fechas';
 import { aInput } from '../utils/formato';
-import { colores, espacio } from '../theme';
+import { espacio, useTema } from '../theme';
 
 type Props = { personaId?: number; documentoId?: number };
 
 export function FormDocumento({ personaId, documentoId }: Props) {
   const { avisar } = useDialogos();
+  const { c } = useTema();
   const [existente] = useState(() => (documentoId ? obtenerDocumento(documentoId) : null));
   const [categoriaId, setCategoriaId] = useState(existente?.categoria ?? CATEGORIAS[0].id);
   const [titulo, setTitulo] = useState(existente?.titulo ?? '');
@@ -27,11 +29,11 @@ export function FormDocumento({ personaId, documentoId }: Props) {
   if (documentoId && !existente) return <Vacio texto="No se encontró este documento." />;
 
   const cat = categoriaDe(categoriaId);
-  const valorDe = (c: CampoDef) => datos[c.clave] ?? (c.tipo === 'opciones' ? c.opciones![0] : '');
+  const valorDe = (campo: CampoDef) => datos[campo.clave] ?? (campo.tipo === 'opciones' ? campo.opciones![0] : '');
   const poner = (clave: string, valor: string) => setDatos((d) => ({ ...d, [clave]: valor }));
 
   function cambiarCategoria(nombre: string) {
-    const nueva = CATEGORIAS.find((c) => c.nombre === nombre);
+    const nueva = CATEGORIAS.find((x) => x.nombre === nombre);
     if (nueva) {
       setCategoriaId(nueva.id);
       setDatos({});
@@ -58,9 +60,9 @@ export function FormDocumento({ personaId, documentoId }: Props) {
     if (!persona) return avisar('No se encontró el perfil', 'Vuelve atrás e inténtalo de nuevo.');
 
     const datosFinal: Record<string, string> = {};
-    for (const c of cat.campos) {
-      const v = valorDe(c).trim();
-      if (v) datosFinal[c.clave] = v;
+    for (const campo of cat.campos) {
+      const v = valorDe(campo).trim();
+      if (v) datosFinal[campo.clave] = v;
     }
     const cambios = {
       titulo: titulo.trim() || null,
@@ -91,46 +93,35 @@ export function FormDocumento({ personaId, documentoId }: Props) {
   return (
     <ScrollView contentContainerStyle={{ padding: espacio.m }} keyboardShouldPersistTaps="handled">
       {existente ? (
-        <Text style={{ color: colores.tintaSuave, marginBottom: espacio.m }}>Categoría: {cat.nombre}</Text>
+        <Texto style={{ color: c.texto2, marginBottom: espacio.m }}>Categoría: {cat.nombre}</Texto>
       ) : (
-        <Chips
-          etiqueta="Categoría"
-          opciones={CATEGORIAS.map((c) => c.nombre)}
-          valor={cat.nombre}
-          onCambio={cambiarCategoria}
-        />
+        <Chips etiqueta="Categoría" opciones={CATEGORIAS.map((x) => x.nombre)} valor={cat.nombre} onCambio={cambiarCategoria} />
       )}
       <Campo etiqueta="Título (opcional)" value={titulo} onChangeText={setTitulo} placeholder={cat.placeholderTitulo} />
 
-      {cat.campos.map((c) =>
-        c.tipo === 'opciones' ? (
-          <Chips key={c.clave} etiqueta={c.etiqueta} opciones={c.opciones!} valor={valorDe(c)} onCambio={(v) => poner(c.clave, v)} />
+      {cat.campos.map((campo) =>
+        campo.tipo === 'opciones' ? (
+          <Chips key={campo.clave} etiqueta={campo.etiqueta} opciones={campo.opciones!} valor={valorDe(campo)} onCambio={(v) => poner(campo.clave, v)} />
         ) : (
           <Campo
-            key={c.clave}
-            etiqueta={`${c.etiqueta} (opcional)`}
-            value={valorDe(c)}
-            onChangeText={(v) => poner(c.clave, v)}
-            placeholder={c.placeholder}
-            keyboardType={c.teclado ?? 'default'}
+            key={campo.clave}
+            etiqueta={`${campo.etiqueta} (opcional)`}
+            value={valorDe(campo)}
+            onChangeText={(v) => poner(campo.clave, v)}
+            placeholder={campo.placeholder}
+            keyboardType={campo.teclado ?? 'default'}
           />
         )
       )}
 
       <Campo
         etiqueta={cat.vencimiento ? 'Fecha de emisión (opcional)' : 'Fecha (opcional)'}
-        value={emision}
-        onChangeText={setEmision}
-        placeholder="DD/MM/AAAA"
-        keyboardType="numbers-and-punctuation"
+        value={emision} onChangeText={setEmision} placeholder="DD/MM/AAAA" keyboardType="numbers-and-punctuation"
       />
       {cat.vencimiento ? (
         <Campo
           etiqueta="Fecha de vencimiento (opcional)"
-          value={vencimiento}
-          onChangeText={setVencimiento}
-          placeholder="DD/MM/AAAA"
-          keyboardType="numbers-and-punctuation"
+          value={vencimiento} onChangeText={setVencimiento} placeholder="DD/MM/AAAA" keyboardType="numbers-and-punctuation"
         />
       ) : null}
       <Campo etiqueta="Nota (opcional)" value={nota} onChangeText={setNota} multiline />

@@ -1,31 +1,35 @@
 import { useCallback, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { eliminarDocumento, obtenerDocumento } from '../../db/documentos';
+import { alternarFavorito } from '../../db/favoritos';
 import { DocumentoConPersona } from '../../types';
-import { Boton, Vacio, colorEstado } from '../../components/ui';
+import { Boton, BotonFavorito, EtiquetaEstado, Vacio, aTexto } from '../../components/ui';
 import { Adjuntos } from '../../components/Adjuntos';
+import { Texto } from '../../components/Texto';
 import { useDialogos } from '../../components/Dialogos';
 import { categoriaDe, leerDatos, tituloDe } from '../../categorias';
-import { aTexto, estadoDe, textoDias } from '../../utils/fechas';
-import { colores, espacio } from '../../theme';
+import { espacio, useTema } from '../../theme';
 
 function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
+  const { c } = useTema();
   return (
     <View style={{ marginBottom: espacio.m }}>
-      <Text style={{ color: colores.tintaSuave }}>{etiqueta}</Text>
-      <Text style={{ fontSize: 16, color: colores.tinta }}>{valor}</Text>
+      <Texto style={{ color: c.texto2, fontSize: 14 }}>{etiqueta}</Texto>
+      <Texto style={{ fontSize: 16, color: c.texto, marginTop: 2 }}>{valor}</Texto>
     </View>
   );
 }
 
 export default function DetalleDocumento() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { c } = useTema();
   const { confirmar } = useDialogos();
   const [doc, setDoc] = useState<DocumentoConPersona | null>(null);
 
-  useFocusEffect(useCallback(() => setDoc(obtenerDocumento(Number(id))), [id]));
+  const recargar = useCallback(() => setDoc(obtenerDocumento(Number(id))), [id]);
+  useFocusEffect(recargar);
 
   async function confirmarEliminar() {
     const si = await confirmar({
@@ -43,35 +47,41 @@ export default function DetalleDocumento() {
 
   const cat = categoriaDe(doc.categoria);
   const datos = leerDatos(doc);
-  const estado = estadoDe(doc.fecha_vencimiento);
 
   return (
-    <ScrollView contentContainerStyle={{ padding: espacio.m }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: espacio.s }}>
+    <ScrollView contentContainerStyle={{ padding: espacio.m, paddingBottom: 40 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: espacio.s }}>
         <View
           style={{
-            width: 44, height: 44, borderRadius: 12, backgroundColor: cat.color,
-            alignItems: 'center', justifyContent: 'center', marginRight: 12,
+            width: 52, height: 52, borderRadius: 15, backgroundColor: cat.color,
+            alignItems: 'center', justifyContent: 'center',
           }}
         >
-          <MaterialCommunityIcons name={cat.icono} size={26} color="#FFFFFF" />
+          <MaterialCommunityIcons name={cat.icono} size={28} color="#FFFFFF" />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 22, fontWeight: '700', color: colores.tinta }}>{tituloDe(doc)}</Text>
-          <Text style={{ color: colores.tintaSuave }}>{cat.nombre} · {doc.persona_nombre}</Text>
+          <Texto style={{ fontSize: 22, fontWeight: '800', color: c.texto }}>{tituloDe(doc)}</Texto>
+          <Texto style={{ color: c.texto2 }}>{cat.nombre} · {doc.persona_nombre}</Texto>
         </View>
+        <BotonFavorito
+          activo={doc.favorito === 1}
+          onPress={() => {
+            alternarFavorito(doc.id);
+            recargar();
+          }}
+        />
       </View>
 
-      {doc.fecha_vencimiento && estado ? (
-        <Text style={{ color: colorEstado[estado], fontWeight: '700', marginBottom: espacio.m }}>
-          {textoDias(doc.fecha_vencimiento)}
-        </Text>
+      {doc.fecha_vencimiento ? (
+        <View style={{ marginBottom: espacio.m }}>
+          <EtiquetaEstado fecha={doc.fecha_vencimiento} />
+        </View>
       ) : null}
 
       <Adjuntos documentoId={doc.id} />
 
-      {cat.campos.map((c) => (
-        <Dato key={c.clave} etiqueta={c.etiqueta} valor={datos[c.clave] ?? '—'} />
+      {cat.campos.map((campo) => (
+        <Dato key={campo.clave} etiqueta={campo.etiqueta} valor={datos[campo.clave] ?? '—'} />
       ))}
       <Dato etiqueta={cat.vencimiento ? 'Emisión' : 'Fecha'} valor={aTexto(doc.fecha_emision)} />
       {cat.vencimiento ? <Dato etiqueta="Vencimiento" valor={aTexto(doc.fecha_vencimiento)} /> : null}
