@@ -1,8 +1,6 @@
-import { ReactNode, useCallback } from 'react';
-import { useFocusEffect } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
-import { setStatusBarStyle } from 'expo-status-bar';
+import { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Paleta, useEstilos, useTema } from '../theme';
@@ -21,12 +19,14 @@ export function Marca() {
   );
 }
 
-export function BotonIcono({ icono, onPress, etiqueta }: { icono: NombreIcono; onPress: () => void; etiqueta: string }) {
+export function BotonIcono({
+  icono, onPress, etiqueta, color,
+}: { icono: NombreIcono; onPress: () => void; etiqueta: string; color?: string }) {
   const { c } = useTema();
   const e = useEstilos(crear);
   return (
     <Pressable onPress={onPress} accessibilityLabel={etiqueta} accessibilityRole="button" style={e.boton}>
-      <MaterialCommunityIcons name={icono} size={26} color={c.sobreCabecera} />
+      <MaterialCommunityIcons name={icono} size={26} color={color ?? c.sobreCabecera} />
     </Pressable>
   );
 }
@@ -52,17 +52,8 @@ export function Encabezado({
   saludo, titulo, izquierda, derecha,
 }: { saludo: string; titulo: string; izquierda?: ReactNode; derecha?: ReactNode }) {
   const { top } = useSafeAreaInsets();
-  const { c, modo } = useTema();
+  const { c } = useTema();
   const e = useEstilos(crear);
-
-  // Íconos claros en la barra de estado sobre la cabecera de color; al salir vuelve a su modo normal.
-  useFocusEffect(
-    useCallback(() => {
-      setStatusBarStyle('light');
-      return () => setStatusBarStyle(modo === 'oscuro' ? 'light' : 'dark');
-    }, [modo])
-  );
-
   return (
     <LinearGradient
       colors={[c.cabecera, c.cabeceraFin]}
@@ -72,9 +63,9 @@ export function Encabezado({
     >
       <View style={e.barra}>
         <View>{izquierda}</View>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>{derecha}</View>
+        <View style={e.acciones}>{derecha}</View>
       </View>
-      <Texto style={e.saludo}>{saludo}</Texto>
+      <Texto style={e.saludo} numberOfLines={1}>{saludo}</Texto>
       <Texto style={e.titulo} numberOfLines={1} adjustsFontSizeToFit>{titulo}</Texto>
     </LinearGradient>
   );
@@ -83,8 +74,12 @@ export function Encabezado({
 const crear = (c: Paleta) =>
   StyleSheet.create({
     caja: { paddingHorizontal: 20, paddingBottom: 24, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
+    barra: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44 },
+    acciones: { flexDirection: 'row', alignItems: 'center' },
+    boton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     saludo: { color: c.sobreCabecera, opacity: 0.9, fontSize: 16, marginTop: 8 },
     titulo: { color: c.sobreCabecera, fontSize: 34, fontWeight: '800' },
+    marca: { flexDirection: 'row', alignItems: 'center' },
     marcaTexto: { color: c.sobreCabecera, fontSize: 20, fontWeight: '800' },
     punto: { width: 7, height: 7, borderRadius: 4, backgroundColor: c.aro, marginLeft: 3, marginTop: 4 },
     avatar: { alignItems: 'center', justifyContent: 'center' },

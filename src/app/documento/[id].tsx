@@ -1,12 +1,12 @@
 import { useCallback, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { eliminarDocumento, obtenerDocumento } from '../../db/documentos';
 import { alternarFavorito } from '../../db/favoritos';
 import { DocumentoConPersona } from '../../types';
-import { Boton, BotonFavorito, EtiquetaEstado, Vacio, aTexto } from '../../components/ui';
+import { Boton, EtiquetaEstado, Vacio, aTexto } from '../../components/ui';
 import { Adjuntos } from '../../components/Adjuntos';
+import { BotonIcono, Encabezado } from '../../components/Encabezado';
 import { Texto } from '../../components/Texto';
 import { useDialogos } from '../../components/Dialogos';
 import { categoriaDe, leerDatos, tituloDe } from '../../categorias';
@@ -43,52 +43,57 @@ export default function DetalleDocumento() {
     router.back();
   }
 
-  if (!doc) return <Vacio texto="No se encontró este documento." />;
+  if (!doc) {
+    return (
+      <View style={{ flex: 1, padding: espacio.m, paddingTop: 80 }}>
+        <Vacio texto="No se encontró este documento." />
+        <Boton titulo="Volver" onPress={() => router.back()} />
+      </View>
+    );
+  }
 
   const cat = categoriaDe(doc.categoria);
   const datos = leerDatos(doc);
+  const esFavorito = doc.favorito === 1;
 
   return (
-    <ScrollView contentContainerStyle={{ padding: espacio.m, paddingBottom: 40 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: espacio.s }}>
-        <View
-          style={{
-            width: 52, height: 52, borderRadius: 15, backgroundColor: cat.color,
-            alignItems: 'center', justifyContent: 'center',
-          }}
-        >
-          <MaterialCommunityIcons name={cat.icono} size={28} color="#FFFFFF" />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Texto style={{ fontSize: 22, fontWeight: '800', color: c.texto }}>{tituloDe(doc)}</Texto>
-          <Texto style={{ color: c.texto2 }}>{cat.nombre} · {doc.persona_nombre}</Texto>
-        </View>
-        <BotonFavorito
-          activo={doc.favorito === 1}
-          onPress={() => {
-            alternarFavorito(doc.id);
-            recargar();
-          }}
-        />
-      </View>
+    <View style={{ flex: 1 }}>
+      <Encabezado
+        saludo={`${cat.nombre} · ${doc.persona_nombre}`}
+        titulo={tituloDe(doc)}
+        izquierda={<BotonIcono icono="arrow-left" etiqueta="Volver" onPress={() => router.back()} />}
+        derecha={
+          <BotonIcono
+            icono={esFavorito ? 'star' : 'star-outline'}
+            color={esFavorito ? c.aro : undefined}
+            etiqueta={esFavorito ? 'Quitar de favoritos' : 'Marcar como favorito'}
+            onPress={() => {
+              alternarFavorito(doc.id);
+              recargar();
+            }}
+          />
+        }
+      />
 
-      {doc.fecha_vencimiento ? (
-        <View style={{ marginBottom: espacio.m }}>
-          <EtiquetaEstado fecha={doc.fecha_vencimiento} />
-        </View>
-      ) : null}
+      <ScrollView contentContainerStyle={{ padding: espacio.m, paddingBottom: 40 }}>
+        {doc.fecha_vencimiento ? (
+          <View style={{ marginBottom: espacio.m }}>
+            <EtiquetaEstado fecha={doc.fecha_vencimiento} />
+          </View>
+        ) : null}
 
-      <Adjuntos documentoId={doc.id} />
+        <Adjuntos documentoId={doc.id} />
 
-      {cat.campos.map((campo) => (
-        <Dato key={campo.clave} etiqueta={campo.etiqueta} valor={datos[campo.clave] ?? '—'} />
-      ))}
-      <Dato etiqueta={cat.vencimiento ? 'Emisión' : 'Fecha'} valor={aTexto(doc.fecha_emision)} />
-      {cat.vencimiento ? <Dato etiqueta="Vencimiento" valor={aTexto(doc.fecha_vencimiento)} /> : null}
-      <Dato etiqueta="Nota" valor={doc.nota ?? '—'} />
+        {cat.campos.map((campo) => (
+          <Dato key={campo.clave} etiqueta={campo.etiqueta} valor={datos[campo.clave] ?? '—'} />
+        ))}
+        <Dato etiqueta={cat.vencimiento ? 'Emisión' : 'Fecha'} valor={aTexto(doc.fecha_emision)} />
+        {cat.vencimiento ? <Dato etiqueta="Vencimiento" valor={aTexto(doc.fecha_vencimiento)} /> : null}
+        <Dato etiqueta="Nota" valor={doc.nota ?? '—'} />
 
-      <Boton titulo="Editar documento" tipo="secundario" onPress={() => router.push(`/documento/editar?id=${doc.id}`)} />
-      <Boton titulo="Eliminar documento" tipo="peligro" onPress={confirmarEliminar} />
-    </ScrollView>
+        <Boton titulo="Editar documento" tipo="secundario" onPress={() => router.push(`/documento/editar?id=${doc.id}`)} />
+        <Boton titulo="Eliminar documento" tipo="peligro" onPress={confirmarEliminar} />
+      </ScrollView>
+    </View>
   );
 }

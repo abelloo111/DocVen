@@ -15,28 +15,13 @@ LogBox.ignoreLogs(['expo-notifications']);
 SplashScreen.preventAutoHideAsync();
 iniciarBD();
 
+// Todas las pantallas llevan su propia cabecera de color, así que la barra de estado es siempre clara.
 function Pila() {
-  const { c, modo } = useTema();
+  const { c } = useTema();
   return (
     <>
-      <StatusBar style={modo === 'oscuro' ? 'light' : 'dark'} />
-      <Stack
-        screenOptions={{
-          headerStyle: { backgroundColor: c.fondo },
-          headerTintColor: c.texto,
-          headerTitleStyle: { fontFamily: 'Figtree_700Bold', fontSize: 18 },
-          headerShadowVisible: false,
-          contentStyle: { backgroundColor: c.fondo },
-        }}
-      >
-        <Stack.Screen name="index" options={{ headerShown: false }} />
-        <Stack.Screen name="persona/nueva" options={{ title: 'Nuevo perfil' }} />
-        <Stack.Screen name="persona/editar" options={{ title: 'Editar perfil' }} />
-        <Stack.Screen name="persona/[id]" options={{ headerShown: false }} />
-        <Stack.Screen name="documento/nuevo" options={{ title: 'Nuevo documento' }} />
-        <Stack.Screen name="documento/editar" options={{ title: 'Editar documento' }} />
-        <Stack.Screen name="documento/[id]" options={{ title: 'Documento' }} />
-      </Stack>
+      <StatusBar style="light" />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.fondo } }} />
     </>
   );
 }
